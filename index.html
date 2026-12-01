@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eceafb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Mon suivi">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-180.png">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'">
+<title>Mon suivi</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="decor decor-1"></div>
+<div class="decor decor-2"></div>
+
+<div class="app">
+  <header class="top">
+    <button class="qui" id="btn-avatar" title="Mon profil">
+      <span class="avatar" id="avatar">♡</span>
+      <span class="bonjour">
+        <span class="petit" id="salut">Bonjour</span>
+        <span class="grand" id="nom-entete">Mon suivi</span>
+      </span>
+    </button>
+    <div class="date-pill" id="date-jour"></div>
+    <button class="date-pill bouton-profil" id="btn-profil">👤 Mon profil</button>
+  </header>
+
+  <main id="contenu">
+    <!-- STATS -->
+    <section id="page-stats" class="page">
+      <div class="titre-page">
+        <h2>Mes courbes</h2>
+        <div class="segment" id="seg-type">
+          <span class="segment-fond"></span>
+          <button data-type="line" class="actif">Courbe</button>
+          <button data-type="bar">Barres</button>
+        </div>
+      </div>
+
+      <div class="pilules anim" style="--i:0" id="choix-mesure"></div>
+
+      <div id="stats-vide" class="vide anim" style="--i:1" hidden></div>
+
+      <div id="stats-plein">
+        <div class="hero anim" style="--i:1">
+          <div class="hero-texte">
+            <div class="hero-lib" id="hero-lib">Poids aujourd'hui</div>
+            <div class="hero-val"><span id="hero-val">0</span> <small id="hero-unite">kg</small></div>
+            <div class="hero-chip" id="hero-chip"></div>
+          </div>
+          <div class="anneau">
+            <svg viewBox="0 0 120 120">
+              <circle cx="60" cy="60" r="50" class="anneau-fond"/>
+              <circle cx="60" cy="60" r="50" class="anneau-plein" id="anneau"/>
+            </svg>
+            <div class="anneau-texte"><b id="anneau-nb">0</b><span id="anneau-lib">mesures</span></div>
+          </div>
+          <svg class="vague" viewBox="0 0 400 80" preserveAspectRatio="none"><path d="M0,40 C80,10 160,70 240,40 C300,18 350,30 400,22 L400,80 L0,80 Z"/></svg>
+        </div>
+
+        <div class="tuiles">
+          <div class="tuile anim" style="--i:2"><div class="ico">🏁</div><div><div class="val" id="t-debut">—</div><div class="lib" id="t-debut-lib">Au début</div></div></div>
+          <div class="tuile anim" style="--i:3"><div class="ico">↩</div><div><div class="val" id="t-avant">—</div><div class="lib">Depuis la fois d'avant</div></div></div>
+          <div class="tuile anim" style="--i:4"><div class="ico">✨</div><div><div class="val" id="t-total">—</div><div class="lib">Depuis le début</div></div></div>
+        </div>
+
+        <div class="carte anim" style="--i:5">
+          <div class="carte-tete"><h3 id="titre-graph">Évolution</h3><span class="mini-pill" id="periode"></span></div>
+          <div class="graphique"><canvas id="graph"></canvas></div>
+        </div>
+
+        <h3 class="section">Bilan depuis le début</h3>
+        <div id="bilan" class="liste-records"></div>
+      </div>
+    </section>
+
+    <!-- SAISIE -->
+    <section id="page-saisie" class="page">
+      <div class="titre-page"><h2 id="titre-saisie">Nouvelle mesure</h2></div>
+      <form id="form-mesure" autocomplete="off">
+        <div class="panneau anim" style="--i:0">
+          <div class="panneau-ligne">
+            <label for="f-date">Date de la mesure</label>
+            <input type="date" id="f-date" required>
+          </div>
+          <p class="aide">Remplissez seulement ce que vous avez mesuré. Les cases vides ne posent pas de problème.</p>
+        </div>
+        <div id="champs" class="grille"></div>
+        <div class="champ note anim" style="--i:10">
+          <label for="f-note">📝 Remarque <span class="facultatif">(facultatif)</span></label>
+          <input type="text" id="f-note" placeholder="Par exemple : après les vacances">
+        </div>
+        <div class="actions">
+          <button type="submit" class="gros principal" id="btn-enregistrer">✔ Enregistrer</button>
+          <button type="button" class="gros secondaire" id="btn-annuler" hidden>Annuler</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- IMC -->
+    <section id="page-imc" class="page">
+      <div class="titre-page">
+        <h2>Mon IMC</h2>
+        <button type="button" class="moyen secondaire" id="btn-taille" hidden>📏 Ma taille : <span id="taille-actuelle"></span></button>
+      </div>
+
+      <div id="imc-taille" class="panneau anim" style="--i:0" hidden>
+        <h3>Quelle est votre taille ?</h3>
+        <p class="aide">On en a besoin une seule fois pour calculer votre IMC (indice de masse corporelle).</p>
+        <form id="form-taille" class="taille-ligne" autocomplete="off">
+          <div class="saisie-taille"><input id="f-hauteur" inputmode="decimal" placeholder="Par exemple 165"><span class="unite">cm</span></div>
+          <button type="submit" class="gros principal">✔ Valider</button>
+          <button type="button" class="gros secondaire" id="btn-taille-annuler" hidden>Annuler</button>
+        </form>
+      </div>
+
+      <div id="imc-vide" class="vide anim" style="--i:1" hidden>Notez d'abord votre poids avec le bouton violet « + » en bas.<br>Votre IMC apparaîtra ici.</div>
+
+      <div id="imc-plein" hidden>
+        <div class="hero anim" style="--i:1">
+          <div class="hero-texte">
+            <div class="hero-lib" id="imc-lib">Votre IMC</div>
+            <div class="hero-val"><span id="imc-val">0</span></div>
+            <div class="hero-chip"><span class="pastille" id="imc-pastille"></span><span id="imc-cat"></span></div>
+          </div>
+          <div class="imc-explication" id="imc-phrase"></div>
+          <svg class="vague" viewBox="0 0 400 80" preserveAspectRatio="none"><path d="M0,40 C80,10 160,70 240,40 C300,18 350,30 400,22 L400,80 L0,80 Z"/></svg>
+        </div>
+
+        <div class="carte anim" style="--i:2">
+          <div class="carte-tete"><h3>Où vous situez-vous ?</h3></div>
+          <div class="jauge">
+            <div class="jauge-barre" id="jauge-barre"></div>
+            <div class="jauge-curseur" id="jauge-curseur"><span id="jauge-bulle">0</span></div>
+          </div>
+          <div class="jauge-legende" id="jauge-legende"></div>
+        </div>
+
+        <div class="tuiles">
+          <div class="tuile anim" style="--i:3"><div class="ico">💜</div><div><div class="val" id="imc-ideal">—</div><div class="lib">Poids de la zone « normale » pour votre taille</div></div></div>
+          <div class="tuile anim" style="--i:4"><div class="ico">🏁</div><div><div class="val" id="imc-debut">—</div><div class="lib" id="imc-debut-lib">IMC au début</div></div></div>
+          <div class="tuile anim" style="--i:5"><div class="ico">✨</div><div><div class="val" id="imc-diff">—</div><div class="lib">Évolution depuis le début</div></div></div>
+        </div>
+
+        <div class="carte anim" style="--i:6">
+          <div class="carte-tete"><h3>Évolution de mon IMC</h3><span class="mini-pill" id="imc-periode"></span></div>
+          <div class="graphique"><canvas id="graph-imc"></canvas></div>
+        </div>
+        <p class="aide note-medecin anim" style="--i:7">ℹ️ L'IMC est un repère général (selon l'Organisation mondiale de la santé). Il ne tient pas compte de la musculature ni de l'âge : pour un avis personnalisé, parlez-en à votre médecin.</p>
+      </div>
+    </section>
+
+    <!-- PROFIL -->
+    <section id="page-profil" class="page">
+      <div class="titre-page"><h2 id="titre-profil">Mon profil</h2></div>
+      <div class="panneau bienvenue anim" style="--i:0" id="profil-bienvenue">
+        <div class="grand-avatar">👋</div>
+        <div>
+          <h3>Bienvenue dans votre suivi !</h3>
+          <p class="aide">Pour commencer, faisons connaissance. Cela prend une minute, et vous pourrez tout changer plus tard.</p>
+        </div>
+      </div>
+      <div class="carte profil-resume anim" style="--i:0" id="profil-resume">
+        <div class="grand-avatar" id="resume-avatar">♡</div>
+        <div class="resume-texte">
+          <div class="resume-nom" id="resume-nom"></div>
+          <div class="resume-chips" id="resume-chips"></div>
+        </div>
+      </div>
+      <form id="form-profil" autocomplete="off">
+        <div class="grille">
+          <div class="champ anim" style="--i:1">
+            <label for="pr-prenom"><span class="ico">🙂</span>Prénom</label>
+            <div class="saisie"><input id="pr-prenom" placeholder="Votre prénom"></div>
+          </div>
+          <div class="champ anim" style="--i:2">
+            <label for="pr-naissance"><span class="ico">🎂</span>Date de naissance</label>
+            <div class="saisie"><input type="date" id="pr-naissance"></div>
+            <div class="precedent" id="pr-age"></div>
+          </div>
+          <div class="champ anim" style="--i:3">
+            <label><span class="ico">💜</span>Je suis</label>
+            <div class="pilules sexe" id="pr-sexe">
+              <button type="button" data-v="F">👩 Femme</button>
+              <button type="button" data-v="H">👨 Homme</button>
+            </div>
+          </div>
+          <div class="champ anim" style="--i:4">
+            <label for="pr-taille"><span class="ico">📏</span>Taille</label>
+            <div class="saisie"><input id="pr-taille" inputmode="decimal" placeholder="Par exemple 165"><span class="unite">cm</span></div>
+          </div>
+          <div class="champ anim" style="--i:5" id="champ-poids-depart">
+            <label for="pr-poids"><span class="ico">⚖️</span>Poids aujourd'hui</label>
+            <div class="saisie"><input id="pr-poids" inputmode="decimal" placeholder="Par exemple 72,5"><span class="unite">kg</span></div>
+            <div class="precedent">Ce sera votre première mesure.</div>
+          </div>
+          <div class="champ anim" style="--i:6">
+            <label for="pr-objectif"><span class="ico">🎯</span>Objectif de poids <span class="facultatif">(facultatif)</span></label>
+            <div class="saisie"><input id="pr-objectif" inputmode="decimal" placeholder="—"><span class="unite">kg</span></div>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="submit" class="gros principal" id="btn-profil-ok">✔ Enregistrer</button>
+          <button type="button" class="gros secondaire" id="btn-profil-plus-tard">Plus tard</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- HISTORIQUE -->
+    <section id="page-historique" class="page">
+      <div class="titre-page"><h2>Mes mesures</h2></div>
+      <div id="liste" class="liste-records"></div>
+      <div class="carte sauvegarde anim" style="--i:2">
+        <h3>💾 Sauvegarde</h3>
+        <p class="aide" id="info-fichier"></p>
+        <p class="aide">Pour passer d'un appareil à l'autre (ordinateur ↔ iPad) : faites une copie de sauvegarde ici, envoyez le fichier sur l'autre appareil, puis touchez « Récupérer une sauvegarde » là-bas.</p>
+        <div class="actions">
+          <button type="button" class="moyen secondaire" id="btn-export">Faire une copie de sauvegarde</button>
+          <button type="button" class="moyen secondaire" id="btn-import">Récupérer une sauvegarde</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="barre">
+    <span class="barre-bulle" id="bulle"></span>
+    <button class="nav" data-page="stats">
+      <svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-6" /></svg>
+      <span>Mes courbes</span>
+    </button>
+    <button class="nav" data-page="imc">
+      <svg viewBox="0 0 24 24"><path d="M4 16a8 8 0 0 1 16 0M12 16l4-5M3 20h18"/></svg>
+      <span>Mon IMC</span>
+    </button>
+    <button class="nav centre" data-page="saisie" aria-label="Nouvelle mesure">
+      <span class="losange"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></span>
+      <span>Nouvelle mesure</span>
+    </button>
+    <button class="nav" data-page="historique">
+      <svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>
+      <span>Mes mesures</span>
+    </button>
+  </nav>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<div id="modal" class="modal" hidden>
+  <div class="boite">
+    <div class="boite-ico">🗑</div>
+    <p id="modal-texte"></p>
+    <div class="actions">
+      <button class="gros danger" id="modal-oui">Oui</button>
+      <button class="gros secondaire" id="modal-non">Non, annuler</button>
+    </div>
+  </div>
+</div>
+
+<script src="chart.umd.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
