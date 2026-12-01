@@ -12,7 +12,21 @@
     { id: 'cuisse',   nom: 'Tour de cuisse',   court: 'Cuisse',   unite: 'cm', ico: '🦵' },
     { id: 'mollet',   nom: 'Tour de mollet',   court: 'Mollet',   unite: 'cm', ico: '🦶' },
   ];
-  const VIOLET = '#7a6cf0';
+  const VIOLET = '#242424';
+  const ANIS = '#c9d87d', LAVANDE = '#a99fd8', NOIR = '#242424';
+  // Petits carreaux hachurés pour les barres (comme sur la maquette)
+  const tuiles = {};
+  function hachure(couleur, trait) {
+    const k = couleur + trait;
+    if (!tuiles[k]) {
+      const c = document.createElement('canvas'); c.width = c.height = 12;
+      const x = c.getContext('2d'); x.fillStyle = couleur; x.fillRect(0, 0, 12, 12);
+      x.strokeStyle = trait; x.lineWidth = 1.6; x.beginPath();
+      [[-3, 15, 15, -3], [-3, 3, 3, -3], [9, 15, 15, 9]].forEach(([a, b, c2, d]) => { x.moveTo(a, b); x.lineTo(c2, d); });
+      x.stroke(); tuiles[k] = c;
+    }
+    return tuiles[k];
+  }
   const reduit = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---------- Stockage (fichier sur l'ordinateur via Electron, sinon navigateur) ----------
@@ -121,6 +135,7 @@
       rejouer(nouvelle);
       if (page === 'stats') afficherStats(true);
       if (page === 'imc') afficherImc();
+      if (page === 'accueil') afficherAccueil();
       if (page === 'profil') preparerProfil();
       window.scrollTo({ top: 0 });
     };
@@ -136,7 +151,7 @@
   }));
   window.addEventListener('resize', () => {
     placerIndicateur($('#bulle'), document.querySelector('.nav.actif:not(.centre)'));
-    placerIndicateur($('.segment-fond'), $('#seg-type .actif'), 6);
+    placerIndicateur($('.segment-fond'), $('#seg-type .actif'), 0);
   });
 
   // ---------- Saisie ----------
@@ -217,13 +232,13 @@
       l.innerHTML = '<div class="vide anim">Aucune mesure pour l\'instant.<br>Touchez le bouton violet « + » en bas pour commencer.</div>';
     } else {
       l.innerHTML = donnees.slice().reverse().map((e, i) => `
-        <div class="fiche anim" style="--i:${Math.min(i, 8)}">
+        <div class="fiche c${i % 4} anim" style="--i:${Math.min(i, 8)}">
           <div class="fiche-tete">
             <div class="ico">📅</div>
             <div><div class="nom">${fmtDate(e.date, true)}</div></div>
             <div class="fiche-boutons">
-              <button class="rond" title="Modifier" data-mod="${esc(e.id)}">✏️</button>
-              <button class="rond suppr" title="Supprimer" data-sup="${esc(e.id)}">🗑</button>
+              <button class="rond" title="Modifier" data-mod="${esc(e.id)}"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg></button>
+              <button class="rond suppr" title="Supprimer" data-sup="${esc(e.id)}"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
             </div>
           </div>
           <div class="valeurs">${MESURES.filter((m) => e[m.id] != null).map((m) => `<span>${m.court} <b>${fmt(e[m.id])} ${m.unite}</b></span>`).join('')}</div>
@@ -290,6 +305,17 @@
     const pas = (t) => { const p = Math.min(1, (t - t0) / duree); c.$revele = ease(p); c.draw(); if (p < 1) c.$raf = requestAnimationFrame(pas); };
     c.$raf = requestAnimationFrame(pas);
   }
+  // Fond gris arrondi derrière chaque barre
+  const pistes = {
+    id: 'pistes',
+    beforeDatasetsDraw(c) {
+      if (c.config.type !== 'bar') return;
+      const a = c.chartArea, ctx = c.ctx, meta = c.getDatasetMeta(0);
+      ctx.save(); ctx.fillStyle = ctx.createPattern(hachure('#ececec', 'rgba(0,0,0,.05)'), 'repeat');
+      meta.data.forEach((b) => { const w = b.width; if (!w) return; ctx.beginPath(); ctx.roundRect(b.x - w / 2, a.top, w, a.bottom - a.top, w / 2); ctx.fill(); });
+      ctx.restore();
+    },
+  };
   function degrade(ctx, haut, bas) {
     const c = ctx.chart, a = c.chartArea; if (!a) return haut;
     const g = c.ctx.createLinearGradient(0, a.top, 0, a.bottom); g.addColorStop(0, haut); g.addColorStop(1, bas); return g;
@@ -300,17 +326,18 @@
     const ligne = typeGraph === 'line';
     graph = new Chart($('#graph'), {
       type: typeGraph,
-      plugins: [revele],
+      plugins: [revele, pistes],
       data: {
         labels: pts.map((e) => fmtDate(e.date)),
         datasets: [{
           data: pts.map((e) => e[m.id]),
           borderColor: VIOLET,
-          backgroundColor: ligne ? (ctx) => degrade(ctx, 'rgba(122,108,240,.35)', 'rgba(122,108,240,0)') : (ctx) => degrade(ctx, '#9b90ff', '#6d5fe8'),
-          hoverBackgroundColor: ligne ? undefined : '#5b4de0',
+          backgroundColor: ligne ? (ctx) => degrade(ctx, 'rgba(169,159,216,.55)', 'rgba(169,159,216,0)')
+            : (ctx) => ctx.chart.ctx.createPattern(hachure(ctx.dataIndex === ctx.dataset.data.length - 1 ? NOIR : (ctx.dataIndex % 2 ? LAVANDE : ANIS), ctx.dataIndex === ctx.dataset.data.length - 1 ? 'rgba(255,255,255,.22)' : 'rgba(255,255,255,.45)'), 'repeat'),
+          hoverBackgroundColor: ligne ? undefined : NOIR,
           fill: ligne, tension: 0.4, borderWidth: 4, cubicInterpolationMode: 'monotone',
           pointRadius: 7, pointHoverRadius: 11, pointBackgroundColor: '#fff', pointBorderColor: VIOLET, pointBorderWidth: 3, pointHoverBorderWidth: 4,
-          borderRadius: 16, borderSkipped: false, maxBarThickness: 56, categoryPercentage: .6,
+          borderRadius: 40, borderSkipped: false, maxBarThickness: 64, categoryPercentage: .72, barPercentage: .92, borderWidth: 0,
         }],
       },
       options: optionsGraph(m),
@@ -348,11 +375,12 @@
   function afficherStats(entree) {
     const pil = $('#choix-mesure');
     if (!pil.children.length) {
-      pil.innerHTML = MESURES.map((m) => `<button data-m="${m.id}">${m.ico} ${m.court}</button>`).join('');
+      pil.innerHTML = MESURES.map((m) => `<button class="avec-compte" data-m="${m.id}">${m.court}<span class="compte" id="c-${m.id}">0</span></button>`).join('');
       pil.querySelectorAll('button').forEach((b) => b.onclick = () => { if (mesureChoisie === b.dataset.m) return; mesureChoisie = b.dataset.m; afficherStats(false); });
     }
     pil.querySelectorAll('button').forEach((b) => b.classList.toggle('actif', b.dataset.m === mesureChoisie));
-    requestAnimationFrame(() => placerIndicateur($('.segment-fond'), $('#seg-type .actif'), 6));
+    MESURES.forEach((mm) => { $('#c-' + mm.id).textContent = donnees.filter((e) => e[mm.id] != null).length; });
+    requestAnimationFrame(() => placerIndicateur($('.segment-fond'), $('#seg-type .actif'), 0));
 
     const m = MESURES.find((x) => x.id === mesureChoisie);
     const pts = donnees.filter((e) => e[m.id] != null);
@@ -426,12 +454,12 @@
 
   // ---------- IMC ----------
   const ZONES = [
-    { min: 0,    max: 18.5, nom: 'Insuffisance pondérale', couleur: '#8fc1f2' },
-    { min: 18.5, max: 25,   nom: 'Corpulence normale',     couleur: '#5cc995' },
-    { min: 25,   max: 30,   nom: 'Surpoids',               couleur: '#f4c25a' },
-    { min: 30,   max: 35,   nom: 'Obésité modérée',        couleur: '#f39a5b' },
-    { min: 35,   max: 40,   nom: 'Obésité sévère',         couleur: '#ec7a6c' },
-    { min: 40,   max: 99,   nom: 'Obésité massive',        couleur: '#d9607a' },
+    { min: 0,    max: 18.5, nom: 'Insuffisance pondérale', couleur: '#a9c4e6' },
+    { min: 18.5, max: 25,   nom: 'Corpulence normale',     couleur: '#c9d87d' },
+    { min: 25,   max: 30,   nom: 'Surpoids',               couleur: '#f0d48a' },
+    { min: 30,   max: 35,   nom: 'Obésité modérée',        couleur: '#f2b27e' },
+    { min: 35,   max: 40,   nom: 'Obésité sévère',         couleur: '#e98f84' },
+    { min: 40,   max: 99,   nom: 'Obésité massive',        couleur: '#d4708a' },
   ];
   const J_MIN = 15, J_MAX = 45;
   const zone = (imc) => ZONES.find((z) => imc < z.max) || ZONES[ZONES.length - 1];
@@ -562,7 +590,7 @@
     if (typeGraph === b.dataset.type) return;
     typeGraph = b.dataset.type;
     document.querySelectorAll('#seg-type button').forEach((x) => x.classList.toggle('actif', x === b));
-    placerIndicateur($('.segment-fond'), b, 6);
+    placerIndicateur($('.segment-fond'), b, 0);
     afficherStats(false);
   }));
 
@@ -577,7 +605,6 @@
   let sexeChoisi = null;
   function majEntete() {
     const p = reglages.prenom;
-    $('#nom-entete').textContent = p || 'Mon suivi';
     $('#avatar').textContent = p ? p.trim()[0].toUpperCase() : '♡';
   }
   function preparerProfil() {
@@ -613,7 +640,7 @@
   function majAge() { const a = age($('#pr-naissance').value); $('#pr-age').textContent = a != null ? `Vous avez ${a} ans.` : ''; }
   document.querySelectorAll('#pr-sexe button').forEach((b) => b.addEventListener('click', () => { sexeChoisi = sexeChoisi === b.dataset.v ? null : b.dataset.v; majSexe(); }));
   $('#pr-naissance').addEventListener('change', majAge);
-  $('#btn-profil-plus-tard').addEventListener('click', () => allerA(donnees.length ? 'stats' : 'saisie'));
+  $('#btn-profil-plus-tard').addEventListener('click', () => allerA('accueil'));
   $('#btn-avatar').addEventListener('click', () => allerA('profil'));
   $('#btn-profil').addEventListener('click', () => allerA('profil'));
 
@@ -642,7 +669,7 @@
     }
     majEntete();
     toast(creation ? `Bienvenue ${prenom} ! Profil créé ✔` : 'Profil enregistré ✔');
-    allerA(creation ? (donnees.length ? 'stats' : 'saisie') : 'profil');
+    allerA(creation ? 'accueil' : 'profil');
   });
 
   // ---------- Version web (iPad) : fonctionne hors ligne et garde les données ----------
@@ -651,10 +678,85 @@
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   }
 
+  // ---------- Accueil ----------
+  const MOIS_COURTS = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
+  function afficherAccueil() {
+    const maintenant = new Date();
+    const h = maintenant.getHours();
+    $('#acc-date').textContent = maintenant.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(/^./, (c) => c.toUpperCase());
+    $('#acc-bonjour').textContent = `${h < 18 ? 'Bonjour' : 'Bonsoir'}${reglages.prenom ? ' ' + reglages.prenom : ''} ${h < 18 ? '👋' : '🌙'}`;
+    const vide = !donnees.length;
+    $('#acc-vide').hidden = !vide; $('#acc-plein').hidden = vide;
+
+    const moisCle = (d) => d.slice(0, 7);
+    const ceMois = aujourdhui().slice(0, 7);
+    const faitCeMois = donnees.some((e) => moisCle(e.date) === ceMois);
+    const pts = donnees.filter((e) => e.poids != null);
+    const dern = pts[pts.length - 1], prem = pts[0];
+    const obj = reglages.objectif;
+    let pct = null;
+    if (obj && pts.length && prem.poids !== obj) pct = Math.max(0, Math.min(1, (prem.poids - dern.poids) / (prem.poids - obj)));
+
+    const comp = [`<span class="compteur lavande">Mesures <b>${donnees.length}</b></span>`,
+      `<span class="compteur noir">Ce mois-ci <b>${faitCeMois ? '✓' : '0'}</b></span>`];
+    if (pct != null) comp.push(`<span class="compteur anis">Objectif <b>${Math.round(pct * 100)} %</b></span>`);
+    if (pts.length && reglages.tailleCm) comp.push(`<span class="compteur gris">IMC <b>${fmt(calcImc(dern.poids, reglages.tailleCm))}</b></span>`);
+    $('#acc-compteurs').innerHTML = comp.map((c, i) => c.replace('class="compteur', `style="animation-delay:${150 + i * 80}ms" class="compteur`)).join('');
+    if (vide) return;
+
+    // Poids
+    if (dern) {
+      compter($('#acc-poids'), dern.poids, (v) => fmt(arrondi(v)));
+      $('#acc-quand').textContent = 'Dernière pesée : ' + fmtDate(dern.date, true);
+      const d = arrondi(dern.poids - prem.poids);
+      $('#acc-evol').textContent = pts.length > 1 ? `${signe(d)} kg depuis le début` : 'Première pesée 🎉';
+    } else {
+      $('#acc-poids').textContent = '—'; $('#acc-poids')._val = 0;
+      $('#acc-quand').textContent = 'Pas encore de pesée'; $('#acc-evol').textContent = 'Ajoutez votre poids';
+    }
+
+    // Objectif
+    $('#acc-objectif').hidden = pct == null;
+    if (pct != null) {
+      $('#acc-obj-titre').textContent = `Objectif ${fmt(obj)} kg`;
+      compter($('#acc-obj-pct'), Math.round(pct * 100), (v) => Math.round(v) + ' %');
+      const reste = arrondi(Math.abs(dern.poids - obj));
+      $('#acc-obj-lib').textContent = pct >= 1 ? 'Objectif atteint 🎉' : `Encore ${fmt(reste)} kg`;
+      const barre = $('#acc-obj-barre');
+      barre.style.transition = 'none'; barre.style.width = '0%'; void barre.offsetWidth; barre.style.transition = '';
+      requestAnimationFrame(() => { barre.style.width = Math.max(pct * 100, 30) + '%'; });
+    }
+
+    // Mesure du mois
+    const nomMois = maintenant.toLocaleDateString('fr-FR', { month: 'long' });
+    $('#acc-mois-titre').textContent = faitCeMois ? `C'est fait pour ${nomMois} !` : `Mesure du mois de ${nomMois}`;
+    $('#acc-mois-lib').textContent = faitCeMois ? 'Bravo ✓' : 'À faire aujourd’hui';
+
+    // IMC
+    if (dern && reglages.tailleCm) {
+      const imc = calcImc(dern.poids, reglages.tailleCm);
+      compter($('#acc-imc'), imc, (v) => fmt(arrondi(v)));
+      $('#acc-imc-cat').textContent = zone(imc).nom;
+    } else { $('#acc-imc').textContent = '—'; $('#acc-imc')._val = 0; $('#acc-imc-cat').textContent = reglages.tailleCm ? 'Ajoutez votre poids' : 'Indiquez votre taille'; }
+
+    // Mon année : les 12 derniers mois
+    const faits = new Set(donnees.map((e) => moisCle(e.date)));
+    let n = 0, html = '';
+    for (let i = 11; i >= 0; i--) {
+      const d = new Date(maintenant.getFullYear(), maintenant.getMonth() - i, 1);
+      const cle = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      const fait = faits.has(cle); if (fait) n++;
+      html += `<div class="${fait ? 'fait' : ''} ${i === 0 ? 'courant' : ''}" title="${d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}"><span style="animation-delay:${300 + (11 - i) * 45}ms">${MOIS_COURTS[d.getMonth()]}</span></div>`;
+    }
+    $('#acc-mois').innerHTML = html;
+    $('#acc-annee-lib').textContent = `${n} mois sur 12`;
+  }
+  $('#page-accueil').addEventListener('click', (ev) => { const c = ev.target.closest('[data-aller]'); if (c) allerA(c.dataset.aller); });
+  $('#page-accueil').addEventListener('keydown', (ev) => { const c = ev.target.closest('[data-aller]'); if (c && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); allerA(c.dataset.aller); } });
+  $('#btn-plus-tete').addEventListener('click', () => { enEdition = null; allerA('saisie'); });
+
   // ---------- Démarrage ----------
   const h = new Date().getHours();
-  $('#salut').textContent = h < 18 ? 'Bonjour 👋' : 'Bonsoir 🌙';
-  $('#date-jour').textContent = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   construireChamps();
   Chart.defaults.font.family = 'Urbanist, "Segoe UI", sans-serif';
   Promise.all([stockage.chargerReglages().catch(() => ({})), stockage.charger()]).then(async ([r, d]) => {
@@ -664,6 +766,6 @@
     donnees.forEach((e, i) => { if (!e.id) e.id = 'r' + i; });
     tri();
     try { await document.fonts.ready; } catch (e) { /* rien */ }
-    allerA(!reglages.prenom && !donnees.length ? 'profil' : donnees.length ? 'stats' : 'saisie');
+    allerA(!reglages.prenom && !donnees.length ? 'profil' : 'accueil');
   });
 })();

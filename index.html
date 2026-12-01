@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#eceafb">
+<meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -15,23 +15,67 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="decor decor-1"></div>
-<div class="decor decor-2"></div>
 
 <div class="app">
   <header class="top">
     <button class="qui" id="btn-avatar" title="Mon profil">
       <span class="avatar" id="avatar">♡</span>
-      <span class="bonjour">
-        <span class="petit" id="salut">Bonjour</span>
-        <span class="grand" id="nom-entete">Mon suivi</span>
-      </span>
     </button>
-    <div class="date-pill" id="date-jour"></div>
-    <button class="date-pill bouton-profil" id="btn-profil">👤 Mon profil</button>
+    <div class="top-droite">
+      <button class="rond-tete noir" id="btn-plus-tete" title="Nouvelle mesure" aria-label="Nouvelle mesure"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button class="rond-tete lavande" id="btn-profil" title="Mon profil" aria-label="Mon profil"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span class="point-anis"></span></button>
+    </div>
   </header>
 
   <main id="contenu">
+    <!-- ACCUEIL -->
+    <section id="page-accueil" class="page">
+      <div class="accueil-titre anim" style="--i:0">
+        <div class="petit" id="acc-date"></div>
+        <h2 id="acc-bonjour">Bonjour</h2>
+      </div>
+      <div class="compteurs anim" style="--i:1" id="acc-compteurs"></div>
+
+      <div id="acc-vide" class="carte-couleur anis anim" style="--i:2" hidden>
+        <div class="cc-tete"><div class="cc-titre">Bienvenue ! Notez votre première mesure</div><button class="fleche" data-aller="saisie" aria-label="Nouvelle mesure"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></button></div>
+        <p class="cc-texte">Touchez le bouton « + » pour commencer. Vos courbes apparaîtront ici.</p>
+      </div>
+
+      <div id="acc-plein">
+        <div class="carte-couleur noir anim encoche" style="--i:2">
+          <div class="cc-tete">
+            <div><div class="cc-sur">Mon poids</div><div class="cc-gros"><span id="acc-poids">0</span> <small>kg</small></div></div>
+            <button class="fleche" data-aller="stats" aria-label="Voir mes courbes"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></button>
+          </div>
+          <div class="cc-pied">
+            <span class="cc-heure"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="acc-quand"></span></span>
+            <span class="pilule-contour" id="acc-evol"></span>
+          </div>
+        </div>
+
+        <div class="carte-grise anim" style="--i:3" id="acc-objectif">
+          <div class="cg-tete"><span class="rond-chiffre" id="acc-obj-pct">0</span><span id="acc-obj-titre">Objectif</span></div>
+          <div class="barre-hachee"><div class="bh-plein" id="acc-obj-barre"><span id="acc-obj-lib">En route</span></div></div>
+        </div>
+
+        <div class="duo">
+          <div class="carte-couleur anis anim encoche" style="--i:4" data-aller="saisie" role="button" tabindex="0">
+            <div class="cc-tete"><div class="cc-titre" id="acc-mois-titre">Mesure du mois</div><button class="fleche" aria-label="Nouvelle mesure"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></button></div>
+            <div class="cc-pied"><span class="pilule-contour" id="acc-mois-lib"></span></div>
+          </div>
+          <div class="carte-couleur lavande anim encoche" style="--i:5" data-aller="imc" role="button" tabindex="0">
+            <div class="cc-tete"><div><div class="cc-sur">Mon IMC</div><div class="cc-gros" id="acc-imc">—</div></div><button class="fleche" aria-label="Mon IMC"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></button></div>
+            <div class="cc-pied"><span class="pilule-contour" id="acc-imc-cat">Indiquez votre taille</span></div>
+          </div>
+        </div>
+
+        <div class="carte-blanche anim" style="--i:6">
+          <div class="cb-tete"><h3>Mon année</h3><span class="pilule-grise" id="acc-annee-lib"></span></div>
+          <div class="mois" id="acc-mois"></div>
+        </div>
+      </div>
+    </section>
+
     <!-- STATS -->
     <section id="page-stats" class="page">
       <div class="titre-page">
@@ -61,7 +105,7 @@
             </svg>
             <div class="anneau-texte"><b id="anneau-nb">0</b><span id="anneau-lib">mesures</span></div>
           </div>
-          <svg class="vague" viewBox="0 0 400 80" preserveAspectRatio="none"><path d="M0,40 C80,10 160,70 240,40 C300,18 350,30 400,22 L400,80 L0,80 Z"/></svg>
+          
         </div>
 
         <div class="tuiles">
@@ -130,7 +174,7 @@
             <div class="hero-chip"><span class="pastille" id="imc-pastille"></span><span id="imc-cat"></span></div>
           </div>
           <div class="imc-explication" id="imc-phrase"></div>
-          <svg class="vague" viewBox="0 0 400 80" preserveAspectRatio="none"><path d="M0,40 C80,10 160,70 240,40 C300,18 350,30 400,22 L400,80 L0,80 Z"/></svg>
+          
         </div>
 
         <div class="carte anim" style="--i:2">
@@ -230,21 +274,20 @@
 
   <nav class="barre">
     <span class="barre-bulle" id="bulle"></span>
-    <button class="nav" data-page="stats">
-      <svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-6" /></svg>
-      <span>Mes courbes</span>
+    <button class="nav" data-page="accueil" title="Accueil" aria-label="Accueil">
+      <svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a2 2 0 0 1-2 2h-3v-6H9v6H6a2 2 0 0 1-2-2z"/></svg><span class="nav-lib">Accueil</span>
     </button>
-    <button class="nav" data-page="imc">
-      <svg viewBox="0 0 24 24"><path d="M4 16a8 8 0 0 1 16 0M12 16l4-5M3 20h18"/></svg>
-      <span>Mon IMC</span>
+    <button class="nav" data-page="stats" title="Mes courbes" aria-label="Mes courbes">
+      <svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-6"/></svg><span class="nav-lib">Courbes</span>
     </button>
-    <button class="nav centre" data-page="saisie" aria-label="Nouvelle mesure">
-      <span class="losange"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></span>
-      <span>Nouvelle mesure</span>
+    <button class="nav centre" data-page="saisie" title="Nouvelle mesure" aria-label="Nouvelle mesure">
+      <span class="losange"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span class="nav-lib">Ajouter</span>
     </button>
-    <button class="nav" data-page="historique">
-      <svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>
-      <span>Mes mesures</span>
+    <button class="nav" data-page="historique" title="Mes mesures" aria-label="Mes mesures">
+      <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 12l2 2 4-4"/></svg><span class="nav-lib">Mesures</span>
+    </button>
+    <button class="nav" data-page="imc" title="Mon IMC" aria-label="Mon IMC">
+      <svg viewBox="0 0 24 24"><path d="M4 16a8 8 0 0 1 16 0M12 16l4-5M3 20h18"/></svg><span class="nav-lib">IMC</span>
     </button>
   </nav>
 </div>

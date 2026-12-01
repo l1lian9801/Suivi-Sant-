@@ -1,5 +1,5 @@
 // Garde l'application sur l'iPad pour qu'elle marche même sans Internet.
-const VERSION = 'mon-suivi-1.4.0';
+const VERSION = 'mon-suivi-2.0.0';
 const FICHIERS = ['./', 'index.html', 'app.js', 'style.css', 'chart.umd.js', 'manifest.webmanifest', 'icone-180.png', 'icone-192.png', 'icone-512.png',
   'fonts/urbanist-latin-400-normal.woff2', 'fonts/urbanist-latin-500-normal.woff2', 'fonts/urbanist-latin-600-normal.woff2',
   'fonts/urbanist-latin-700-normal.woff2', 'fonts/urbanist-latin-800-normal.woff2'];
